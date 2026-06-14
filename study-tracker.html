@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Planner — JEE</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Serif+Display&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --border: #E8E8E4;
+    --border-strong: #D0D0C8;
+    --text: #1A1A18;
+    --text-muted: #6B6B65;
+    --text-light: #9B9B94;
+    --math: #2D5BE3;
+    --math-soft: #EEF2FD;
+    --phys: #C2410C;
+    --phys-soft: #FEF3EE;
+    --chem: #15803D;
+    --chem-soft: #EDFAF3;
+    --done: #15803D;
+    --done-soft: #EDFAF3;
+    --accent: #2D5BE3;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 56px;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    letter-spacing: -0.3px;
+    color: var(--text);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .logo span { color: var(--accent); }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 180px;
+    max-width: 320px;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-light);
+    pointer-events: none;
+  }
+  input[type="text"], input[type="date"], select {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, input[type="date"]:focus, select:focus {
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 7px 10px 7px 32px;
+  }
+  .filter-pill {
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-pill.math-active { background: var(--math); border-color: var(--math); color: #fff; }
+  .filter-pill.phys-active { background: var(--phys); border-color: var(--phys); color: #fff; }
+  .filter-pill.chem-active { background: var(--chem); border-color: var(--chem); color: #fff; }
+  .filter-pill.done-active { background: var(--done); border-color: var(--done); color: #fff; }
+
+  .date-filter-wrap { display: flex; align-items: center; gap: 6px; }
+  .date-filter-wrap label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  input[type="date"] { padding: 6px 8px; font-size: 12px; }
+  .btn-clear { font-size: 11px; color: var(--text-light); cursor: pointer; border: none; background: none; padding: 4px; }
+  .btn-clear:hover { color: var(--text-muted); }
+
+  /* ── Progress Bar ── */
+  .progress-banner {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 32px;
+  }
+  .progress-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .progress-stats { display: flex; gap: 20px; flex-shrink: 0; }
+  .stat { text-align: center; }
+  .stat-num { font-size: 18px; font-weight: 600; color: var(--text); line-height: 1; }
+  .stat-label { font-size: 10px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .progress-bar-wrap { flex: 1; }
+  .progress-bar-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--math) 0%, var(--chem) 100%);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+  .progress-pct { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+
+  /* ── Main layout ── */
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 32px; }
+
+  /* ── Section group ── */
+  .section-group { margin-bottom: 32px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--text);
+  }
+  .section-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .badge-math { background: var(--math-soft); color: var(--math); }
+  .badge-phys { background: var(--phys-soft); color: var(--phys); }
+  .badge-chem { background: var(--chem-soft); color: var(--chem); }
+  .section-count { font-size: 12px; color: var(--text-light); margin-left: auto; }
+
+  /* ── Chapter grid ── */
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+
+  /* ── Chapter Card ── */
+  .chapter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s, transform 0.1s;
+    position: relative;
+    user-select: none;
+  }
+  .chapter-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .chapter-card.done {
+    background: #FAFDFB;
+    border-color: #C6E8D4;
+  }
+  .chapter-card.done .chapter-name { color: var(--text-muted); text-decoration: line-through; text-decoration-color: #aaa; }
+
+  .card-top { display: flex; align-items: flex-start; gap: 10px; }
+  .check-btn {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    margin-top: 1px;
+  }
+  .check-btn:hover { border-color: var(--done); }
+  .chapter-card.done .check-btn {
+    background: var(--done);
+    border-color: var(--done);
+  }
+  .check-icon { display: none; color: #fff; }
+  .chapter-card.done .check-icon { display: block; }
+
+  .card-body { flex: 1; min-width: 0; }
+  .chapter-name { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .class-tag { font-size: 10px; font-weight: 600; color: var(--text-light); margin-top: 2px; }
+
+  .card-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .date-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 8px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .date-badge:hover { border-color: var(--accent); color: var(--accent); }
+  .date-badge.has-date { background: #EEF2FD; border-color: #C5D3F5; color: var(--math); }
+  .topics-btn {
+    font-size: 11px;
+    color: var(--text-light);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 3px 0;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    transition: color 0.15s;
+  }
+  .topics-btn:hover { color: var(--accent); }
+
+  .subj-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  .dot-math { background: var(--math); }
+  .dot-phys { background: var(--phys); }
+  .dot-chem { background: var(--chem); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-light);
+  }
+  .empty-state p { margin-top: 8px; font-size: 13px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    backdrop-filter: blur(2px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    max-width: 520px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(8px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .modal-subj-bar {
+    width: 4px;
+    border-radius: 2px;
+    align-self: stretch;
+    flex-shrink: 0;
+    min-height: 40px;
+  }
+  .bar-math { background: var(--math); }
+  .bar-phys { background: var(--phys); }
+  .bar-chem { background: var(--chem); }
+
+  .modal-title-wrap { flex: 1; }
+  .modal-class { font-size: 11px; font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-top: 2px; line-height: 1.2; }
+  .modal-subject { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-light);
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-body { padding: 20px 24px; }
+  .modal-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 10px;
+  }
+  .topics-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 24px; }
+  .topics-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text);
+    padding: 8px 12px;
+    background: var(--bg);
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    line-height: 1.4;
+  }
+  .topic-bullet { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+
+  .modal-date-section { margin-bottom: 20px; }
+  .date-input-wrap { display: flex; align-items: center; gap: 10px; }
+  input[type="date"].modal-date { padding: 8px 12px; flex: 1; }
+  .btn-assign {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-assign:hover { background: #1e44c5; }
+  .btn-remove-date {
+    padding: 8px 12px;
+    background: none;
+    color: var(--text-muted);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-remove-date:hover { color: #c00; border-color: #c00; }
+
+  .modal-actions { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .btn-done-modal {
+    flex: 1;
+    padding: 9px;
+    border: 1.5px solid var(--done);
+    border-radius: 8px;
+    background: none;
+    color: var(--done);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-done-modal:hover, .btn-done-modal.active { background: var(--done); color: #fff; }
+
+  /* ── Date picker mini-modal ── */
+  .date-popover {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+    padding: 14px;
+    z-index: 300;
+    width: 230px;
+    display: none;
+  }
+  .date-popover.open { display: block; }
+  .date-popover-title { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+  .date-popover input { width: 100%; padding: 7px 10px; margin-bottom: 8px; }
+  .date-popover-actions { display: flex; gap: 6px; }
+  .btn-sm {
+    flex: 1;
+    padding: 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    border: none;
+    font-weight: 500;
+  }
+  .btn-sm-primary { background: var(--accent); color: #fff; }
+  .btn-sm-ghost { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border-strong); }
+
+  /* No results */
+  .no-results { grid-column: 1/-1; text-align: center; padding: 30px; color: var(--text-light); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">Study<span>Plan</span></div>
+    <div class="controls">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="Search chapters…">
+      </div>
+
+      <!-- Subject filters -->
+      <button class="filter-pill active" data-subject="all" onclick="setSubjectFilter('all', this)">All subjects</button>
+      <button class="filter-pill" data-subject="Mathematics" onclick="setSubjectFilter('Mathematics', this)">Maths</button>
+      <button class="filter-pill" data-subject="Physics" onclick="setSubjectFilter('Physics', this)">Physics</button>
+      <button class="filter-pill" data-subject="Chemistry" onclick="setSubjectFilter('Chemistry', this)">Chemistry</button>
+
+      <!-- Class filters -->
+      <button class="filter-pill active" data-class="all" onclick="setClassFilter('all', this)" style="margin-left:4px">All classes</button>
+      <button class="filter-pill" data-class="Class 11" onclick="setClassFilter('Class 11', this)">Class 11</button>
+      <button class="filter-pill" data-class="Class 12" onclick="setClassFilter('Class 12', this)">Class 12</button>
+
+      <!-- Done filter -->
+      <button class="filter-pill" id="doneFilter" onclick="toggleDoneFilter(this)" style="margin-left:4px">Done ✓</button>
+
+      <!-- Date filter -->
+      <div class="date-filter-wrap" style="margin-left:4px">
+        <label>Date:</label>
+        <input type="date" id="dateFilter" onchange="renderAll()">
+        <button class="btn-clear" onclick="document.getElementById('dateFilter').value=''; renderAll()">✕</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Progress banner -->
+<div class="progress-banner">
+  <div class="progress-inner">
+    <div class="progress-stats">
+      <div class="stat">
+        <div class="stat-num" id="totalCount">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="doneCount" style="color:var(--done)">0</div>
+        <div class="stat-label">Done</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="leftCount" style="color:var(--text-muted)">0</div>
+        <div class="stat-label">Left</div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <div class="progress-pct" id="progressPct">0% complete</div>
+    </div>
+  </div>
+</div>
+
+<main id="mainContent"></main>
+
+<!-- Chapter Detail Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-subj-bar" id="modalBar"></div>
+      <div class="modal-title-wrap">
+        <div class="modal-class" id="modalClass"></div>
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-subject" id="modalSubject"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section-label">Key Topics</div>
+      <ul class="topics-list" id="modalTopics"></ul>
+
+      <div class="modal-date-section">
+        <div class="modal-section-label">Study Date</div>
+        <div class="date-input-wrap">
+          <input type="date" class="modal-date" id="modalDateInput">
+          <button class="btn-assign" onclick="assignDateFromModal()">Assign</button>
+          <button class="btn-remove-date" onclick="removeDateFromModal()">Remove</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-done-modal" id="modalDoneBtn" onclick="toggleDoneFromModal()">Mark as Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inline date popover -->
+<div class="date-popover" id="datePopover">
+  <div class="date-popover-title">Assign study date</div>
+  <input type="date" id="popoverDateInput">
+  <div class="date-popover-actions">
+    <button class="btn-sm btn-sm-primary" onclick="savePopoverDate()">Save</button>
+    <button class="btn-sm btn-sm-ghost" onclick="closeDatePopover()">Cancel</button>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+const rawData = [
+  ["Mathematics","Class 11","Sets, Relations & Functions","Types of sets, Cartesian product, Domain, Co-domain and Range of functions"],
+  ["Mathematics","Class 11","Trigonometric Functions","Periodicity, Graphs, Trigonometric Equations, Properties of Triangles, Heights & Distances"],
+  ["Mathematics","Class 11","Principle of Mathematical Induction","Application of induction to establish algebraic and divisibility identities"],
+  ["Mathematics","Class 11","Complex Numbers & Quadratic Equations","Geometry of complex numbers, Euler's form, Cube roots of unity, Condition for common roots"],
+  ["Mathematics","Class 11","Linear Inequalities","Graphical solution of linear inequalities in two variables, Wavy curve method"],
+  ["Mathematics","Class 11","Permutations & Combinations","Circular permutations, Derangements, Multinomial theorem, Geometrical applications"],
+  ["Mathematics","Class 11","Binomial Theorem","General term, Middle term, Remainder problems, Properties of binomial coefficients"],
+  ["Mathematics","Class 11","Sequences & Series","Sigma (∑) notation, Arithmetic-Geometric Progression (AGP), Telescopic series"],
+  ["Mathematics","Class 11","Straight Lines","Distance form, Centroid/Incentre/Orthocentre coordinates, Family of lines, Angle bisectors"],
+  ["Mathematics","Class 11","Conic Sections","Equations and properties of Circle, Parabola, Ellipse, Hyperbola; Common tangents"],
+  ["Mathematics","Class 11","Three-Dimensional Geometry (Intro)","Coordinate planes, Distance formula, Section formula in 3D space"],
+  ["Mathematics","Class 11","Limits & Derivatives","L'Hopital's Rule, Sandwich Theorem, First principle of differentiation, Standard limits"],
+  ["Mathematics","Class 11","Mathematical Reasoning","Truth tables, Contrapositive and converse statements, Tautology/Contradiction"],
+  ["Mathematics","Class 11","Statistics","Variance and Standard Deviation calculations for grouped and ungrouped data"],
+  ["Mathematics","Class 11","Probability (Intro)","Classical definition, Addition theorem, Conditional basics"],
+  ["Mathematics","Class 12","Relations & Functions","Equivalence relations, Composite functions, Inverse of a function, Odd/Even functions"],
+  ["Mathematics","Class 12","Inverse Trigonometric Functions","Principal value branches, Domain/Range of ITF, Simplification of ITF expressions"],
+  ["Mathematics","Class 12","Matrices","Adjoint, Inverse, Symmetric/Skew-symmetric matrix properties, Orthogonal matrices"],
+  ["Mathematics","Class 12","Determinants","Cramer's Rule for solving linear systems, Properties of determinants, Area of triangles"],
+  ["Mathematics","Class 12","Continuity & Differentiability","Continuity at a point/interval, Differentiability tests, Rolle's & LMVT theorems"],
+  ["Mathematics","Class 12","Application of Derivatives (AOD)","Tangents & Normals, Monotonicity (Increasing/Decreasing), Maxima & Minima word problems"],
+  ["Mathematics","Class 12","Indefinite Integrals","Substitution, Integration by parts, Partial fractions, Special standard integrals"],
+  ["Mathematics","Class 12","Definite Integrals","Properties of definite integrals, Estimation of integrals, Leibniz Rule"],
+  ["Mathematics","Class 12","Application of Integrals (AUC)","Area bounded between two curves, Area under standard conics and curves"],
+  ["Mathematics","Class 12","Differential Equations","Variable separable, Homogeneous equations, Integrating factor for Linear Differential Equations"],
+  ["Mathematics","Class 12","Vector Algebra","Dot product, Cross product, Scalar Triple Product (STP), Vector Triple Product (VTP)"],
+  ["Mathematics","Class 12","Three-Dimensional Geometry","Direction cosines/ratios, Shortest distance between skew lines, Line and Plane intersections"],
+  ["Mathematics","Class 12","Linear Programming","Feasible region, Bounded/Unbounded regions, Corner point method"],
+  ["Mathematics","Class 12","Probability (Advanced)","Multiplication theorem, Independent events, Bayes' Theorem, Binomial distribution"],
+  ["Physics","Class 11","Physical World & Measurement","Dimensional analysis, Least count, Errors in measurement (screw gauge/vernier caliper)"],
+  ["Physics","Class 11","Kinematics","Equations of motion, Projectile motion, Relative velocity (River-boat & Rain-man problems)"],
+  ["Physics","Class 11","Laws of Motion","Pseudo force, Friction (static & kinetic), Banking of roads, Pulley-string systems"],
+  ["Physics","Class 11","Work, Energy & Power","Work-Energy Theorem, Potential energy curves, Vertical circular motion, Collisions (1D & 2D)"],
+  ["Physics","Class 11","System of Particles (Rotation)","Centre of mass, Moment of inertia theorems, Torque, Angular momentum conservation, Rolling"],
+  ["Physics","Class 11","Gravitation","Acceleration due to gravity (g) variations, Gravitational potential, Escape/Orbital speed"],
+  ["Physics","Class 11","Mechanical Properties of Solids","Stress-strain curve, Hooke's Law, Young's Modulus, Elastic potential energy density"],
+  ["Physics","Class 11","Mechanical Properties of Fluids","Pascal's law, Archimedes' principle, Bernoulli's equation, Viscosity, Surface tension (T)"],
+  ["Physics","Class 11","Thermal Properties of Matter","Thermal expansion, Calorimetry principle, Black body radiation, Stefan's and Wien's laws"],
+  ["Physics","Class 11","Thermodynamics","First law of thermodynamics, Isothermal/Adiabatic/Isochoric processes, Carnot Engine efficiency"],
+  ["Physics","Class 11","Kinetic Theory of Gases (KTG)","Maxwell-Boltzmann speed distribution, Degrees of freedom, Law of equipartition of energy"],
+  ["Physics","Class 11","Oscillations (SHM)","Equation of SHM, Energy graphs in SHM, Simple and Compound pendulums, Spring systems"],
+  ["Physics","Class 11","Waves","Wave equation, Speed of transverse/longitudinal waves, Beats, Organ pipes, Doppler Effect"],
+  ["Physics","Class 12","Electrostatics","Coulomb's Law, Electric field/potential calculations, Gauss's Law, Dipole torque & potential"],
+  ["Physics","Class 12","Capacitance","Parallel plate capacitor, Dielectric insertion, Energy storage, Combination of capacitors"],
+  ["Physics","Class 12","Current Electricity","Ohm's law, Color coding, Drift velocity, Kirchhoff's laws, Potentiometer, Meter Bridge"],
+  ["Physics","Class 12","Magnetic Effects of Current","Biot-Savart Law, Ampere's Law, Moving coil galvanometer conversion, Force on a current wire"],
+  ["Physics","Class 12","Magnetism & Matter","Magnetic field lines, Earth's magnetic elements, Dia-, Para-, and Ferro-magnetic materials"],
+  ["Physics","Class 12","Electromagnetic Induction (EMI)","Faraday's and Lenz's laws, Motional EMF, Self and Mutual inductance"],
+  ["Physics","Class 12","Alternating Current (AC)","RMS and peak values, LCR series circuit, Resonance, Quality factor, Transformers"],
+  ["Physics","Class 12","Electromagnetic Waves","Displacement current, Maxwell's equations, Characteristics and uses of EM spectrum"],
+  ["Physics","Class 12","Ray Optics & Optical Instruments","Total internal reflection, Lens maker's formula, Prism formula, Microscopes & Telescopes"],
+  ["Physics","Class 12","Wave Optics","Huygens' principle, Young's Double Slit Experiment (YDSE), Diffraction, Polarization"],
+  ["Physics","Class 12","Dual Nature of Matter & Radiation","Photoelectric effect, Einstein's equation, Stopping potential, De Broglie wavelength"],
+  ["Physics","Class 12","Atoms","Alpha-particle scattering, Bohr's model of H-atom, Energy levels and spectral series"],
+  ["Physics","Class 12","Nuclei","Composition & size of nucleus, Mass defect, Binding energy per nucleon, Radioactivity"],
+  ["Physics","Class 12","Semiconductor Electronics","Energy bands, p-n junction diode characteristics, Rectifiers, Zener Diode, Logic Gates"],
+  ["Chemistry","Class 11","Some Basic Concepts of Chemistry","Empirical and molecular formulas, Stoichiometry, Limiting reagent, Molarity/Molality"],
+  ["Chemistry","Class 11","Structure of Atom","Bohr's atomic model, De Broglie relation, Heisenberg's Uncertainty, Quantum numbers"],
+  ["Chemistry","Class 11","Classification of Elements","Periodic trends in Atomic/Ionic radii, Ionization enthalpy, Electron gain enthalpy, Electronegativity"],
+  ["Chemistry","Class 11","Chemical Bonding","VSEPR theory, Hybridization, Molecular Orbital Theory (MOT) bond orders, Hydrogen bonding"],
+  ["Chemistry","Class 11","States of Matter: Gases & Liquids","Gas laws, Ideal gas equation, Dalton's law, Graham's law, Van der Waals real gas equation"],
+  ["Chemistry","Class 11","Chemical & Ionic Equilibrium","Le Chatelier's principle, pH, Buffer solutions, Salt hydrolysis, Solubility Product (Ksp)"],
+  ["Chemistry","Class 11","Thermodynamics & Energetics","Enthalpy, Entropy, Gibbs free energy change (ΔG), Criteria for spontaneity, Hess's Law"],
+  ["Chemistry","Class 11","Redox Reactions","Oxidation number calculation, Balancing redox equations (ion-electron & oxidation state methods)"],
+  ["Chemistry","Class 11","Hydrogen","Isotopes of hydrogen, Hydrides, Properties of water/heavy water, Hydrogen peroxide (H₂O₂)"],
+  ["Chemistry","Class 11","s-Block Elements","Anomalous properties of Li and Be, Diagonal relationships, Sodium hydroxide/carbonate prep"],
+  ["Chemistry","Class 11","p-Block Elements (Gr 13-14)","Borax bead test, Diborane structure, Silicates, Silicones, Allotropes of Carbon"],
+  ["Chemistry","Class 11","Organic Chemistry: Basic Principles","IUPAC Nomenclature, Isomerism (Structural/Geometrical/Optical), Inductive/Mesomeric effects"],
+  ["Chemistry","Class 11","Hydrocarbons","Mechanism of electrophilic addition, Markovnikov rule, Ozonolysis, Nitration/Sulfonation of benzene"],
+  ["Chemistry","Class 11","Environmental Chemistry","Global warming, Acid rain, Smog (Photochemical & Classical), Water pollution indicators"],
+  ["Chemistry","Class 12","Solid State","Crystal lattices, Unit cells calculation, Packing efficiency, Imperfections/Defects in solids"],
+  ["Chemistry","Class 12","Solutions","Henry's law, Raoult's law (Ideal/Non-ideal mixtures), Colligative properties, Van 't Hoff factor"],
+  ["Chemistry","Class 12","Electrochemistry","Nernst equation, Conductance, Kohlrausch's law, Faraday's laws, Fuel cells, Corrosion"],
+  ["Chemistry","Class 12","Chemical Kinetics","Rate law, Order vs Molecularity, Integrated rate equations (0 & 1st order), Arrhenius equation"],
+  ["Chemistry","Class 12","Surface Chemistry","Adsorption (Physisorption/Chemisorption), Catalysis, Colloids classification, Tyndall effect"],
+  ["Chemistry","Class 12","Isolation of Elements (Metallurgy)","Roasting, Calcination, Ellingham diagrams, Froth floatation, Refining methods (Zone/Vapour phase)"],
+  ["Chemistry","Class 12","p-Block Elements (Gr 15-18)","Oxoacids of P, S, Cl structures; Haber/Ostwald processes; Xenon compounds (XeF₂, XeF₄)"],
+  ["Chemistry","Class 12","d and f Block Elements","Properties of transition metals, Interstitial compounds, Lanthanoid contraction, K₂Cr₂O₇ & KMnO₄"],
+  ["Chemistry","Class 12","Coordination Compounds","Nomenclature, Werner's theory, Valence Bond Theory, Crystal Field Theory, Isomerism"],
+  ["Chemistry","Class 12","Haloalkanes & Haloarenes","Mechanisms of SN1 and SN2 reactions, Electrophilic aromatic substitution, Grignard reagent"],
+  ["Chemistry","Class 12","Alcohols, Phenols & Ethers","Acidic nature of phenol, Reimer-Tiemann, Kolbe's reaction, Williamson ether synthesis"],
+  ["Chemistry","Class 12","Aldehydes, Ketones & Carboxylic","Nucleophilic addition mechanism, Aldol, Cannizzaro, Clemmensen, Wolff-Kishner, HVZ reaction"],
+  ["Chemistry","Class 12","Amines","Basic character of amines, Hoffmann bromamide degradation, Diazotization, Coupling reactions"],
+  ["Chemistry","Class 12","Biomolecules","Carbohydrates classification, Peptide bonds, Denaturation of proteins, Nucleic acids structure"],
+  ["Chemistry","Class 12","Polymers","Classification, Addition & Condensation polymerizations, Rubber vulcanization, Nylon/Bakelite"],
+  ["Chemistry","Class 12","Chemistry in Everyday Life","Analgesics, Antibiotics, Antiseptics, Artificial sweeteners, Soaps and Detergents action"],
+];
+
+// Build chapters array
+const chapters = rawData.map((row, i) => ({
+  id: i,
+  subject: row[0],
+  class: row[1],
+  name: row[2],
+  topics: row[3].split(', ').map(t => t.trim()).filter(Boolean),
+}));
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const STATE_KEY = 'studyplan_v1';
+let state = { done: {}, dates: {} };
+try {
+  const saved = localStorage.getItem(STATE_KEY);
+  if (saved) state = JSON.parse(saved);
+} catch(e) {}
+
+function saveState() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+// ── Filters ───────────────────────────────────────────────────────────────────
+let activeSubject = 'all';
+let activeClass = 'all';
+let showDoneOnly = false;
+
+function setSubjectFilter(val, el) {
+  activeSubject = val;
+  document.querySelectorAll('[data-subject]').forEach(b => {
+    b.classList.remove('active', 'math-active', 'phys-active', 'chem-active');
+  });
+  if (val === 'Mathematics') el.classList.add('math-active');
+  else if (val === 'Physics') el.classList.add('phys-active');
+  else if (val === 'Chemistry') el.classList.add('chem-active');
+  else el.classList.add('active');
+  renderAll();
+}
+
+function setClassFilter(val, el) {
+  activeClass = val;
+  document.querySelectorAll('[data-class]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+
+function toggleDoneFilter(el) {
+  showDoneOnly = !showDoneOnly;
+  el.classList.toggle('done-active', showDoneOnly);
+  renderAll();
+}
+
+function getSubjectClass(subj) {
+  if (subj === 'Mathematics') return 'math';
+  if (subj === 'Physics') return 'phys';
+  return 'chem';
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderAll() {
+  const query = document.getElementById('searchInput').value.toLowerCase().trim();
+  const dateF = document.getElementById('dateFilter').value;
+
+  // Filter chapters
+  let visible = chapters.filter(ch => {
+    if (activeSubject !== 'all' && ch.subject !== activeSubject) return false;
+    if (activeClass !== 'all' && ch.class !== activeClass) return false;
+    if (showDoneOnly && !state.done[ch.id]) return false;
+    if (query && !ch.name.toLowerCase().includes(query) && !ch.subject.toLowerCase().includes(query)) return false;
+    if (dateF && state.dates[ch.id] !== dateF) return false;
+    return true;
+  });
+
+  // Group: subject → class
+  const groups = {};
+  visible.forEach(ch => {
+    const key = `${ch.subject}||${ch.class}`;
+    if (!groups[key]) groups[key] = { subject: ch.subject, class: ch.class, chapters: [] };
+    groups[key].chapters.push(ch);
+  });
+
+  // Sort groups: subject order, then class
+  const subjOrder = { Mathematics: 0, Physics: 1, Chemistry: 2 };
+  const sorted = Object.values(groups).sort((a, b) => {
+    const sd = subjOrder[a.subject] - subjOrder[b.subject];
+    if (sd !== 0) return sd;
+    return a.class.localeCompare(b.class);
+  });
+
+  const main = document.getElementById('mainContent');
+
+  if (sorted.length === 0) {
+    main.innerHTML = `<div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--border-strong);margin:0 auto"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><p>No chapters match your filters.</p></div>`;
+    updateProgress();
+    return;
+  }
+
+  main.innerHTML = sorted.map(g => {
+    const sc = getSubjectClass(g.subject);
+    const badgeClass = `badge-${sc}`;
+    const doneInGroup = g.chapters.filter(c => state.done[c.id]).length;
+    return `
+      <div class="section-group">
+        <div class="section-header">
+          <div class="section-title">${g.subject}</div>
+          <span class="section-badge ${badgeClass}">${g.class}</span>
+          <span class="section-count">${doneInGroup}/${g.chapters.length} done</span>
+        </div>
+        <div class="chapter-grid">
+          ${g.chapters.map(ch => renderCard(ch)).join('')}
+        </div>
+      </div>`;
+  }).join('');
+
+  updateProgress();
+}
+
+function renderCard(ch) {
+  const sc = getSubjectClass(ch.subject);
+  const isDone = !!state.done[ch.id];
+  const date = state.dates[ch.id];
+  const dateLabel = date ? formatDate(date) : '+ Date';
+  const dateClass = date ? 'date-badge has-date' : 'date-badge';
+  return `
+    <div class="chapter-card${isDone ? ' done' : ''}" id="card-${ch.id}">
+      <div class="card-top">
+        <div class="check-btn" onclick="toggleDone(event, ${ch.id})">
+          <svg class="check-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="card-body" onclick="openModal(${ch.id})">
+          <div class="chapter-name">${ch.name}</div>
+          <div class="class-tag">${ch.class}</div>
+        </div>
+        <div class="subj-dot dot-${sc}"></div>
+      </div>
+      <div class="card-bottom">
+        <div class="${dateClass}" onclick="openDatePopover(event, ${ch.id})">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          ${dateLabel}
+        </div>
+        <button class="topics-btn" onclick="openModal(${ch.id})">
+          Topics
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>`;
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const [y, m, day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]}`;
+}
+
+function updateProgress() {
+  const total = chapters.length;
+  const done = Object.values(state.done).filter(Boolean).length;
+  const left = total - done;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('doneCount').textContent = done;
+  document.getElementById('leftCount').textContent = left;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '% complete';
+}
+
+// ── Toggle done ───────────────────────────────────────────────────────────────
+function toggleDone(e, id) {
+  e.stopPropagation();
+  state.done[id] = !state.done[id];
+  saveState();
+  renderAll();
+}
+
+// ── Date popover ──────────────────────────────────────────────────────────────
+let popoverTarget = null;
+function openDatePopover(e, id) {
+  e.stopPropagation();
+  popoverTarget = id;
+  const pop = document.getElementById('datePopover');
+  document.getElementById('popoverDateInput').value = state.dates[id] || '';
+  const rect = e.currentTarget.getBoundingClientRect();
+  pop.style.top = (rect.bottom + 6 + window.scrollY) + 'px';
+  pop.style.left = rect.left + 'px';
+  pop.classList.add('open');
+}
+
+function closeDatePopover() {
+  document.getElementById('datePopover').classList.remove('open');
+  popoverTarget = null;
+}
+
+function savePopoverDate() {
+  const val = document.getElementById('popoverDateInput').value;
+  if (popoverTarget !== null) {
+    if (val) state.dates[popoverTarget] = val;
+    else delete state.dates[popoverTarget];
+    saveState();
+    renderAll();
+  }
+  closeDatePopover();
+}
+
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('datePopover');
+  if (pop.classList.contains('open') && !pop.contains(e.target)) closeDatePopover();
+});
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+let currentModalId = null;
+
+function openModal(id) {
+  const ch = chapters[id];
+  if (!ch) return;
+  currentModalId = id;
+  const sc = getSubjectClass(ch.subject);
+
+  document.getElementById('modalBar').className = `modal-subj-bar bar-${sc}`;
+  document.getElementById('modalClass').textContent = ch.class;
+  document.getElementById('modalTitle').textContent = ch.name;
+  document.getElementById('modalSubject').textContent = ch.subject;
+
+  const topicsList = ch.topics.map(t =>
+    `<li><span class="topic-bullet">→</span>${t}</li>`
+  ).join('');
+  document.getElementById('modalTopics').innerHTML = topicsList;
+  document.getElementById('modalDateInput').value = state.dates[id] || '';
+
+  const doneBtn = document.getElementById('modalDoneBtn');
+  if (state.done[id]) {
+    doneBtn.textContent = '✓ Marked Done';
+    doneBtn.classList.add('active');
+  } else {
+    doneBtn.textContent = 'Mark as Done';
+    doneBtn.classList.remove('active');
+  }
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  currentModalId = null;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+function assignDateFromModal() {
+  const val = document.getElementById('modalDateInput').value;
+  if (currentModalId !== null) {
+    if (val) state.dates[currentModalId] = val;
+    else delete state.dates[currentModalId];
+    saveState();
+    renderAll();
+  }
+}
+
+function removeDateFromModal() {
+  if (currentModalId !== null) {
+    delete state.dates[currentModalId];
+    document.getElementById('modalDateInput').value = '';
+    saveState();
+    renderAll();
+  }
+}
+
+function toggleDoneFromModal() {
+  if (currentModalId !== null) {
+    state.done[currentModalId] = !state.done[currentModalId];
+    saveState();
+    const doneBtn = document.getElementById('modalDoneBtn');
+    if (state.done[currentModalId]) {
+      doneBtn.textContent = '✓ Marked Done';
+      doneBtn.classList.add('active');
+    } else {
+      doneBtn.textContent = 'Mark as Done';
+      doneBtn.classList.remove('active');
+    }
+    renderAll();
+  }
+}
+
+// ── Search ────────────────────────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', renderAll);
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderAll();
+</script>
+</body>
+</html>
